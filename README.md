@@ -80,4 +80,4 @@ Requires macOS, Node 22+, pnpm and a signed-in Claude Code 2.1.327+. Install wit
 
 ## Licencia
 
-[MIT](LICENSE), hecho por [Solven](https://www.solven.com.ar). El nombre y el logo de Solven no están incluidos en la licencia: si publicás tu versión, cambiá `public/icon.svg`, `bin/icono.png` y `bin/isotipo.png`. La fuente Geist tiene su propia licencia en `public/fuente/`. Proyecto independiente, sin relación con Anthropic.
+[MIT](LICENSE), creado por [Gael González](https://www.gaelgonzalez.com.ar). El nombre y el logo de Gael González no están incluidos en la licencia: si publicás tu versión, cambiá `public/icon.svg`, `bin/icono.png` y `bin/isotipo.png`. La fuente Geist tiene su propia licencia en `public/fuente/`. Proyecto independiente, sin relación con Anthropic.

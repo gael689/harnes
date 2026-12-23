@@ -18,6 +18,7 @@
     "ws": "^8.23.4",
     "zod": "^4.6.7"
   },
+  "author": "Gael González (https://www.gaelgonzalez.com.ar)",
   "license": "MIT",
   "engines": {
     "node": ">=22"
