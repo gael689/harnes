@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/diff.css"><link rel="stylesheet" href="/style.css"><script src="/diff.js" defer></script>
+</head>
+<body>
+<nav id="side" aria-label="Sesiones">
+  <div class="brand"><img src="/icon.svg" alt="" width="22" height="22">Jarvis <span id="marca"></span></div>
+  <div id="main-session"></div>
+  <div class="side-head"><span>Sesiones</span><button id="new" title="Nueva sesión (⌘K)">+ Nueva</button></div>
+  <div id="list"></div>
+  <label class="foot">Permisos de sesiones nuevas<select id="default-mode"></select></label>
+</nav>
+<main>
+  <header>
+    <div class="who"><h1 id="title"></h1><p id="sub"></p></div>
+    <button id="stop" hidden>Frenar</button>
+    <button id="close">Cerrar</button>
+    <button id="toggle-feed" aria-pressed="false">Entre agentes</button>
+  </header>
+  <div id="bar" hidden>
+    <button class="tab" id="tab-chat" aria-pressed="true">Chat</button><button class="tab" id="tab-diff" aria-pressed="false">Cambios</button>
+    <span class="gap"></span><select id="mode" aria-label="Permisos de esta sesión"></select><button id="perms">Permisos</button>
+  </div>
+  <div id="log" tabindex="-1"><div id="items"></div><div id="live" hidden></div><div id="asks"></div></div>
+  <div id="diff" hidden>
+    <div class="diff-top"><select id="diff-what" aria-label="Qué comparar"><option value="">Desde que arrancó la sesión</option><option value="1">Todo lo que falta commitear</option></select><button id="diff-again">Actualizar</button><span id="diff-info" class="note"></span></div>
+    <div id="diff-body"></div>
+  </div>
+  <form id="composer">
+    <div id="tray" class="tray" hidden></div>
+    <div class="recbar" hidden><span class="dot error"></span><span class="rectime">0:00</span><span class="level"><i></i></span><span class="recmsg" data-t="Grabando. Se manda con Enviar."></span><button type="button" class="reccancel">Cancelar</button></div>
+    <textarea id="text" rows="1" aria-label="Mensaje"></textarea>
+    <button type="button" class="ic" id="clip" title="Adjuntar archivos (también podés pegarlos o arrastrarlos)" aria-label="Adjuntar archivos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.4a1.7 1.7 0 0 1-2.4-2.4L14.5 7"/></svg></button>
+    <button type="button" class="ic mic" id="mic" title="Grabar (⌘J, o mantené espacio con el cuadro vacío)" aria-label="Hablar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
+    <button id="send">Enviar</button>
+  </form>
+</main>
+<aside id="feed" hidden aria-label="Mensajes entre agentes"><h2>Entre agentes</h2><div id="feed-list"></div></aside>
+<dialog id="dlg">
+  <form method="dialog" id="new-form">
+    <h2>Nueva sesión</h2>
+    <input id="q" placeholder="Buscar proyecto…" autocomplete="off" aria-label="Buscar proyecto">
+    <div id="projects"></div>
+    <div id="step2" hidden>
+      <textarea id="task" rows="3" placeholder="¿Qué tiene que hacer? (opcional)" aria-label="Tarea"></textarea>
+      <div class="recbar" hidden><span class="dot error"></span><span class="rectime">0:00</span><span class="level"><i></i></span><span class="recmsg" data-t="Grabando. Se manda con Abrir."></span><button type="button" class="reccancel">Cancelar</button></div>
+      <div class="tools"><button type="button" class="ic" id="clip2" aria-label="Adjuntar archivos" title="Adjuntar archivos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.4a1.7 1.7 0 0 1-2.4-2.4L14.5 7"/></svg></button><button type="button" class="ic mic" id="mic2" aria-label="Hablar" title="Hablar (⌘J)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button><div id="tray2" class="tray" hidden></div></div>
+      <div id="past"></div>
+    </div>
+    <div class="row"><button type="button" id="cancel">Cancelar</button><button type="button" id="create" class="primary" disabled>Abrir</button></div>
+  </form>
+</dialog>
+<dialog id="pdlg">
+  <h2>Permisos</h2>
+  <p class="note" id="pinfo"></p>
+  <div id="prules"></div>
+  <form id="padd" class="row"><input type="text" id="prule" placeholder="Bash(npm run build *)" aria-label="Regla nueva"><button class="primary">Habilitar</button></form>
+  <details class="tool"><summary>Reglas que ya tenías en Claude Code</summary><div id="pothers"></div></details>
+  <div class="row"><button type="button" id="pclose">Listo</button></div>
+</dialog>
+<input type="file" id="picker" multiple hidden>
+<div id="drop" hidden>Soltá los archivos para adjuntarlos</div>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

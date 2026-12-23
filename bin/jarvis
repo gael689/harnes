@@ -1,0 +1,45 @@
+#!/bin/zsh
+# jarvis          abre la app (y prende el motor si está apagado)
+# jarvis ir <id>  abre y va a esa sesión (lo usan los avisos y el menú de la barra)
+# jarvis parar    apaga el motor   ·   jarvis reiniciar   ·   jarvis log
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH"
+DIR=${0:A:h:h}; URL="http://localhost:${HARNES_PORT:-4747}"; PID="$DIR/data/motor.pid"; LOG="$DIR/data/motor.log"
+# La ventana usa el primer navegador de esta lista que esté instalado.
+for NAV in "Microsoft Edge" "Google Chrome" "Brave Browser" "Chromium" ""; do [[ -n $NAV && -d "/Applications/$NAV.app" ]] && break; done
+vivo() { [[ -f $PID ]] && ps -o command= -p "$(<$PID)" 2>/dev/null | grep -q "$DIR/src/server.js"; }
+parar() { vivo && { p=$(<$PID); kill $p; for i in {1..50}; do kill -0 $p 2>/dev/null || break; sleep .1; done; }; rm -f $PID; }
+prender() {
+  vivo && return
+  mkdir -p "$DIR/data"; cd "$DIR"
+  nohup node --disable-warning=CLAUDE_SDK_CAN_USE_TOOL_SHADOWED "$DIR/src/server.js" >> "$LOG" 2>&1 & echo $! > "$PID"; disown
+  for i in {1..50}; do curl -sfo /dev/null "$URL" && return; sleep .1; done
+  echo "No arrancó. Últimas líneas del log:"; tail -5 "$LOG"; exit 1
+}
+# Trae al frente la ventana que ya está abierta; si no hay, abre una.
+mostrar() {
+  [[ -z $NAV ]] && { open "$URL/${1:+#$1}"; return; }
+  pgrep -xq "$NAV" && [[ $(osascript - "$URL" <<AS 2>/dev/null
+on run argv
+  tell application "$NAV"
+    repeat with w in windows
+      if (URL of active tab of w) starts with (item 1 of argv) then
+        set minimized of w to false
+        set index of w to 1
+        activate
+        return "si"
+      end if
+    end repeat
+  end tell
+end run
+AS
+) == si ]] && return
+  open -na "$NAV" --args --app="$URL/${1:+#$1}"
+}
+case "$1" in
+  parar) parar ;;
+  log) tail -50 "$LOG" ;;
+  prender) prender ;;
+  reiniciar) parar; prender ;;
+  ir) [[ $2 =~ '^[a-z0-9]{1,12}$' ]] || exit 1; prender; curl -sfo /dev/null -X POST "$URL/ir?id=$2"; mostrar "$2" ;;
+  *) prender; mostrar ;;
+esac

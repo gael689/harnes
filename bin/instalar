@@ -1,0 +1,34 @@
+#!/bin/zsh
+# Instala en la Mac: comando, app Jarvis (Spotlight, Dock, enlaces jarvis://) y menú de la barra. Se puede repetir.
+set -e
+DIR=${0:A:h:h}; APP="$HOME/Applications/Jarvis.app"; T=$(mktemp -d); mkdir -p "$DIR/data"
+mkdir -p "$HOME/.local/bin" "$HOME/Applications"
+ln -sfn "$DIR/bin/jarvis" "$HOME/.local/bin/jarvis"
+# Íconos ya renderizados desde public/icon.svg
+mkdir $T/i.iconset
+for s in 16 32 128 256 512; do sips -z $s $s "$DIR/bin/icono.png" --out $T/i.iconset/icon_${s}x$s.png >/dev/null; sips -z $((s*2)) $((s*2)) "$DIR/bin/icono.png" --out $T/i.iconset/icon_${s}x$s@2x.png >/dev/null; done
+iconutil -c icns $T/i.iconset -o $T/i.icns
+sips -z 36 36 -s dpiWidth 144 -s dpiHeight 144 "$DIR/bin/isotipo.png" --out $T/m.png >/dev/null; base64 -i $T/m.png | tr -d '\n' > "$DIR/data/menu.b64"
+cat > $T/j.applescript <<AS
+on run
+	do shell script "'$DIR/bin/jarvis' > /dev/null 2>&1"
+end run
+on open location u
+	if u starts with "jarvis://ir/" then do shell script "'$DIR/bin/jarvis' ir " & quoted form of (text 13 thru -1 of u) & " > /dev/null 2>&1"
+end open location
+AS
+rm -rf $T/Jarvis.app; osacompile -o $T/Jarvis.app $T/j.applescript 2>/dev/null
+P=$T/Jarvis.app/Contents/Info.plist; B=/usr/libexec/PlistBuddy
+cp $T/i.icns $T/Jarvis.app/Contents/Resources/applet.icns; rm -f $T/Jarvis.app/Contents/Resources/Assets.car; $B -c "Delete :CFBundleIconName" $P 2>/dev/null || true
+$B -c "Add :CFBundleIdentifier string io.github.harnes.jarvis" $P 2>/dev/null || $B -c "Set :CFBundleIdentifier io.github.harnes.jarvis" $P
+$B -c "Add :LSUIElement bool true" -c "Add :CFBundleURLTypes array" -c "Add :CFBundleURLTypes:0 dict" -c "Add :CFBundleURLTypes:0:CFBundleURLName string Jarvis" -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string jarvis" $P
+codesign -s - --force --deep $T/Jarvis.app 2>/dev/null
+rm -rf "$APP"; ditto $T/Jarvis.app "$APP"
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP"
+SB=$(defaults read com.ameba.SwiftBar PluginDirectory 2>/dev/null || true); [[ -n $SB && -d $SB ]] && { sed "s|__DIR__|$DIR|" "$DIR/bin/menu.sh" > "$SB/jarvis.10s.sh"; chmod +x "$SB/jarvis.10s.sh"; open -g "swiftbar://refreshallplugins"; }
+if ! defaults read com.apple.dock persistent-apps | grep -q "Jarvis.app"; then
+  defaults write com.apple.dock persistent-apps -array-add "<dict><key>tile-data</key><dict><key>file-data</key><dict><key>_CFURLString</key><string>file://$APP/</string><key>_CFURLStringType</key><integer>15</integer></dict></dict></dict>"
+  killall Dock
+fi
+rm -rf $T; echo "Listo: Dock, Spotlight y comando jarvis${SB:+, y menú de la barra}. Para dictar por voz: bin/voz"
+[[ ":$PATH:" == *":$HOME/.local/bin:"* ]] || echo "Para usar el comando, agregá ~/.local/bin a tu PATH."

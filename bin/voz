@@ -1,0 +1,14 @@
+#!/bin/zsh
+# Dictado local: instala whisper.cpp y baja los modelos (unos 550 MB) a data/modelos, verificando su huella.
+set -e
+D="${0:A:h:h}/data/modelos"; mkdir -p "$D"
+command -v whisper-cli >/dev/null || brew install whisper-cpp
+bajar() { # repo archivo sha256
+  local f="$D/$2"
+  [[ -f $f && $(shasum -a 256 "$f" | cut -d' ' -f1) == $3 ]] && { echo "✓ $2"; return; }
+  curl -fL --retry 2 -o "$f.tmp" "https://huggingface.co/$1/resolve/main/$2"
+  [[ $(shasum -a 256 "$f.tmp" | cut -d' ' -f1) == $3 ]] || { rm -f "$f.tmp"; echo "La huella de $2 no coincide: no lo instalo."; exit 1; }
+  mv "$f.tmp" "$f"; echo "✓ $2"
+}
+bajar ggerganov/whisper.cpp ggml-large-v3-turbo-q5_0.bin 394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2
+bajar ggml-org/whisper-vad ggml-silero-v5.1.2.bin 29940d98d42b91fbd05ce489f3ecf7c72f0a42f027e4875919a28fb4c04ea2cf

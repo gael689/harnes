@@ -1,0 +1,9 @@
+{
+  "nombre": "Ana",
+  "marca": "",
+  "carpeta": "~/Developer",
+  "modelo": "sonnet",
+  "idioma": "es",
+  "vocabulario": ["Supabase", "MiProyecto"],
+  "usarApiKey": false
+}
